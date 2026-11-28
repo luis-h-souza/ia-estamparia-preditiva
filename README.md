@@ -91,33 +91,43 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 
 ## Configuracao da API Gemini
 
-Crie um arquivo `.env` na raiz do projeto:
+Para usar o aplicativo localmente, configure sua chave da API Gemini no arquivo `.env`, na raiz do projeto:
 
-```dotenv
-GEMINI_API_KEY=sua_chave_aqui
+1. Crie ou obtenha uma chave no [Google AI Studio](https://aistudio.google.com/app/apikey).
+2. Se ainda nao existir um arquivo `.env`, crie-o a partir do modelo:
+
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+
+   Se `.env` ja existir, edite esse arquivo sem substitui-lo.
+3. Abra `.env`:
+
+   ```powershell
+   notepad .env
+   ```
+
+4. Substitua `sua_chave_aqui` pela sua chave, sem aspas:
+
+   ```dotenv
+   GEMINI_API_KEY=sua_chave_real
+   ```
+
+Salve o arquivo como `.env` (nao como `.env.txt`) e inicie ou reinicie o aplicativo:
+
+```powershell
+streamlit run copiloto_industrial.py
 ```
 
-A chave também pode ser digitada no campo da barra lateral do aplicativo.
+O aplicativo carrega a chave desse arquivo; ela nao e exibida nem solicitada pela interface. O `.env` esta listado no `.gitignore`: nao compartilhe nem versione esse arquivo. O `.env.example` contem apenas valores de exemplo e nao deve receber uma chave real.
 
 Variaveis opcionais:
 
 | Variavel | Padrao | Descricao |
 |---|---|---|
-| `GEMINI_API_KEY` | vazio | Chave da API Gemini |
 | `GEMINI_MODELS` | `gemini-3.5-flash,gemini-3.1-flash-lite,gemini-3.8-flash` | Lista de modelos na ordem de tentativa |
 | `ESTAMPARIA_DB` | `estamparia.db` | Caminho do banco SQLite |
 | `POPS_DIR` | `pops` | Diretorio com arquivos `.md` ou `.txt` |
-
-Exemplo:
-
-```dotenv
-GEMINI_API_KEY=sua_chave_aqui
-GEMINI_MODELS=gemini-3.5-flash,gemini-3.1-flash-lite
-ESTAMPARIA_DB=estamparia.db
-POPS_DIR=pops
-```
-
-Nao envie a chave para Git, logs ou arquivos versionados.
 
 ## Regenerando os dados
 

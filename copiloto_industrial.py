@@ -414,11 +414,6 @@ st.caption(
 
 with st.sidebar:
     st.header("Configuração")
-    api_key = st.text_input(
-        "Gemini API Key",
-        value=os.environ.get("GEMINI_API_KEY", ""),
-        type="password",
-    )
     if st.button("🗑️ Limpar conversa"):
         st.session_state.mensagens = []
         st.rerun()
@@ -447,8 +442,9 @@ prompt = st.chat_input(
 )
 
 if prompt:
+    api_key = os.environ.get("GEMINI_API_KEY", "")
     if not api_key:
-        st.error("Insira sua Gemini API Key na barra lateral ou no arquivo .env.")
+        st.error("Configure GEMINI_API_KEY no arquivo .env.")
         st.stop()
 
     historico = list(st.session_state.mensagens)  # antes de adicionar a atual
