@@ -1,7 +1,7 @@
 # Contexto industrial — estamparia
 
-> **Natureza do conteúdo:** cenário demonstrativo sintético, criado para portfólio e entrevista técnica.  
-> **Referência de contexto:** estamparia automotiva de médio/grande porte, inspirada em informações públicas sobre operações como a LICAV.  
+> **Natureza do conteúdo:** cenário demonstrativo sintético, criado para portfólio.  
+> **Referência de contexto:** estamparia automotiva de médio/grande porte, inspirada em informações públicas sobre operações como a empresa LICAV.  
 > **Não é:** documentação interna da LICAV, manual oficial Schuler/Mahnke, nem dado operacional real.
 
 ## Perfil de operação

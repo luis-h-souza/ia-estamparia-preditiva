@@ -402,62 +402,196 @@ PERGUNTA DO USUÁRIO:
 # Interface
 # --------------------------------------------------------------------------
 st.set_page_config(
-    page_title="Copiloto Industrial IA - Estamparia",
+    page_title="Copiloto Industrial | Estamparia",
     page_icon="⚙️",
     layout="wide",
 )
-st.title("⚙️ Copiloto Industrial de Manutenção e Produção (IA + SQL + RAG)")
-st.caption(
-    "Assistente inteligente integrado à telemetria das prensas (SQLite) e aos"
-    " Procedimentos Operacionais Padrão (POP)."
+
+# O CSS não define cores de fundo/texto da página: usa cinza translúcido para
+# superfícies e bordas, então herda o tema (claro ou escuro) escolhido no Streamlit.
+st.markdown(
+    """
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
+
+      :root {
+        --ui-surface: rgba(128, 128, 128, .07);
+        --ui-border: rgba(128, 128, 128, .28);
+        --ui-accent: #3b8fd6;
+      }
+
+      /* Conteúdo e barra de chat com a mesma largura e margens (ficam alinhados) */
+      .block-container,
+      [data-testid="stMainBlockContainer"],
+      [data-testid="stBottomBlockContainer"] {
+        max-width: 1100px !important;
+        padding-left: 2rem !important;
+        padding-right: 2rem !important;
+        margin-left: auto;
+        margin-right: auto;
+      }
+      /* Espaço no topo: o cabeçalho fixo do Streamlit não corta mais o banner */
+      .block-container,
+      [data-testid="stMainBlockContainer"] {
+        padding-top: 4.5rem !important;
+        padding-bottom: 3rem !important;
+      }
+      h1, h2, h3, h4 { font-family: 'Space Grotesk', sans-serif; }
+      p, label, li, .stMarkdown { font-family: 'DM Sans', sans-serif; }
+
+      /* Cabeçalho (cores próprias, funciona nos dois temas) */
+      .hero {
+        background: linear-gradient(110deg, #1A66AC 0%, #1A66AC 58%, #47B2E3 100%);
+        color: #fff; border-radius: 16px; padding: 22px 28px; margin: 0 0 18px;
+        box-shadow: 0 8px 22px rgba(16, 55, 92, .18);
+      }
+      .hero-kicker { color: #e3f5ff; font-size: .7rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; margin-bottom: 6px; }
+      .hero h1 { color: #fff; font-size: 1.5rem; line-height: 1.2; margin: 0 0 6px; padding: 0; }
+      .hero p { color: #f3faff; font-size: .92rem; line-height: 1.5; margin: 0; max-width: 760px; }
+
+      .section-label { opacity: .7; font-size: .72rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; margin: 6px 0 8px; }
+
+      /* Cards de métricas */
+      [data-testid="stMetric"] { background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: 12px; padding: 12px 16px; }
+      [data-testid="stMetricLabel"] p { font-size: .78rem; opacity: .75; }
+      [data-testid="stMetricValue"], [data-testid="stMetricValue"] * { font-family: 'Space Grotesk', sans-serif; font-size: 1.2rem; line-height: 1.3; }
+
+      /* Mensagens do chat */
+      [data-testid="stChatMessage"] { border: 1px solid var(--ui-border); border-radius: 14px; padding: 12px 16px; }
+      [data-testid="stChatMessage"] p, [data-testid="stChatMessage"] li { font-size: .92rem; line-height: 1.55; }
+      [data-testid="stChatMessage"] code { font-size: .8rem; }
+
+      /* Card de boas-vindas */
+      .welcome { background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: 14px; padding: 14px 18px; margin: 12px 0 14px; }
+      .welcome strong { font-size: .95rem; }
+      .welcome p { font-size: .85rem; opacity: .75; margin: 4px 0 0; }
+
+      /* Botões de sugestão */
+      div.stButton > button { border: 1px solid var(--ui-border); border-radius: 10px; min-height: 2.6rem; }
+      div.stButton > button p { font-size: .85rem; }
+      div.stButton > button:hover { border-color: var(--ui-accent); color: var(--ui-accent); }
+
+      /* Barra lateral */
+      [data-testid="stSidebar"] p, [data-testid="stSidebar"] li { font-size: .88rem; }
+      [data-testid="stSidebar"] h4 { font-size: 1rem; }
+      .footnote { opacity: .7; font-size: .78rem; line-height: 1.45; }
+
+      @media (max-width: 700px) {
+        .hero { padding: 18px; }
+        .hero h1 { font-size: 1.3rem; }
+      }
+    </style>
+    <div class="hero">
+      <div class="hero-kicker">Assistente de análise industrial</div>
+      <h1>Copiloto de Estamparia</h1>
+      <p>Explore a telemetria das prensas, consulte procedimentos e transforme dados de processo em respostas práticas.</p>
+    </div>
+    """,
+    unsafe_allow_html=True,
 )
 
+# Indicadores resumidos do conjunto de dados usado no protótipo.
+try:
+    resumo = executar_sql(
+        "SELECT COUNT(DISTINCT prensa_id) AS prensas, COUNT(*) AS leituras, "
+        "COALESCE(SUM(alerta_manutencao), 0) AS alertas, "
+        "MAX(timestamp) AS ultima_leitura FROM telemetria_prensas"
+    ).iloc[0]
+    total_prensas = int(resumo["prensas"] or 0)
+    total_leituras = int(resumo["leituras"] or 0)
+    total_alertas = int(resumo["alertas"] or 0)
+    ultima_leitura = str(resumo["ultima_leitura"] or "—")
+    banco_disponivel = True
+except Exception:
+    total_prensas, total_leituras, total_alertas = 0, 0, 0
+    ultima_leitura, banco_disponivel = "Banco indisponível", False
+
+st.markdown('<div class="section-label">Visão geral da telemetria</div>', unsafe_allow_html=True)
+metricas = st.columns(4)
+metricas[0].metric("Prensas monitoradas", total_prensas if banco_disponivel else "—")
+metricas[1].metric("Registros disponíveis", f"{total_leituras:,}".replace(",", ".") if banco_disponivel else "—")
+metricas[2].metric("Leituras com alerta", f"{total_alertas:,}".replace(",", ".") if banco_disponivel else "—")
+try:
+    ultima_formatada = pd.to_datetime(ultima_leitura).strftime("%d/%m/%Y %H:%M")
+except Exception:
+    ultima_formatada = ultima_leitura
+metricas[3].metric("Última leitura", ultima_formatada)
+
+if not banco_disponivel:
+    st.warning("Não foi possível carregar a telemetria. Verifique se o banco estamparia.db está disponível.")
+
 with st.sidebar:
-    st.header("Configuração")
-    if st.button("🗑️ Limpar conversa"):
+    st.markdown("#### ⚙️ Copiloto Industrial")
+    st.caption("Protótipo de apoio para análise de dados e consulta de procedimentos.")
+    if st.button("🗑️ Limpar conversa", use_container_width=True):
         st.session_state.mensagens = []
         st.rerun()
     st.divider()
-    st.subheader("Exemplos de Perguntas")
+    st.markdown("#### O que você pode explorar")
     st.markdown(
-        """
-- *Qual prensa acumulou mais horas em estado de alerta de manutenção?*
-- *Gere um gráfico comparando a média de taxa de refugo por prensa.*
-- *Gere um gráfico da evolução da vibração da PRENSA-01.*
-- *A PRENSA-01 atingiu 5,9 mm/s de vibração e 3,4% de refugo. Qual procedimento seguir?*
-- *Quais foram os 5 picos mais altos de temperatura de mancal registrados no banco?*
-"""
+        "- Indicadores de produção e manutenção\n"
+        "- Tendências de vibração e temperatura\n"
+        "- Comparações entre prensas\n"
+        "- Procedimentos operacionais padrão"
+    )
+    st.divider()
+    st.markdown("#### Sobre os dados")
+    st.markdown(
+        '<div class="footnote">Este protótipo usa telemetria sintética e procedimentos demonstrativos. '
+        'As respostas não substituem validações ou orientações da equipe responsável pela planta.</div>',
+        unsafe_allow_html=True,
     )
 
 st.session_state.setdefault("mensagens", [])
+st.session_state.setdefault("pergunta_sugerida", None)
+
+if not st.session_state.mensagens:
+    st.markdown(
+        '<div class="welcome"><strong>Comece com uma pergunta</strong>'
+        '<p>Peça uma análise dos dados ou consulte os procedimentos disponíveis.</p></div>',
+        unsafe_allow_html=True,
+    )
+    sugestoes = [
+        "Compare a taxa média de refugo por prensa.",
+        "Mostre a evolução da vibração da PRENSA-01.",
+        "Quais prensas tiveram mais leituras em alerta?",
+    ]
+    botoes = st.columns(3)
+    for indice, pergunta in enumerate(sugestoes):
+        if botoes[indice].button(pergunta, key=f"sugestao_{indice}", use_container_width=True):
+            st.session_state.pergunta_sugerida = pergunta
 
 for msg in st.session_state.mensagens:
     with st.chat_message(msg["role"]):
         st.markdown(msg["content"])
         if msg.get("img"):
-            st.image(msg["img"])
+            st.image(msg["img"], use_container_width=True)
 
-prompt = st.chat_input(
-    "Pergunte sobre os dados das prensas ou procedimentos de manutenção..."
+# Barra de chat padrão do Streamlit (sem CSS customizado)
+prompt_digitado = st.chat_input(
+    "Pergunte sobre a produção, a manutenção ou os procedimentos...",
+    key="entrada_chat",
 )
+pergunta_sugerida = st.session_state.pop("pergunta_sugerida", None)
+prompt = prompt_digitado or pergunta_sugerida
 
 if prompt:
     api_key = os.environ.get("GEMINI_API_KEY", "")
     if not api_key:
-        st.error("Configure GEMINI_API_KEY no arquivo .env.")
+        st.error("Configure GEMINI_API_KEY no arquivo .env para iniciar uma conversa.")
         st.stop()
 
-    historico = list(st.session_state.mensagens)  # antes de adicionar a atual
+    historico = list(st.session_state.mensagens)
     st.session_state.mensagens.append({"role": "user", "content": prompt})
     with st.chat_message("user"):
         st.markdown(prompt)
 
     with st.chat_message("assistant"):
-        with st.spinner("Consultando telemetria SQL e manual técnico..."):
+        with st.spinner("Analisando telemetria e consultando os procedimentos..."):
             texto_final, img = responder(api_key, prompt, historico)
         st.markdown(texto_final)
         if img:
-            st.image(img)
+            st.image(img, use_container_width=True)
         st.session_state.mensagens.append(
             {"role": "assistant", "content": texto_final, "img": img}
         )
